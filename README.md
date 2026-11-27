@@ -1,107 +1,306 @@
 
-# 🌫️ Air Quality Intelligence Engine
+# 🌫️ AirPulse — Air Quality Intelligence Engine
 
-An air quality analytics application built with Python that transforms air pollution data into interpretable AQI information through data processing, analytical logic, API services and interactive visualization.
+### A Multi-Pollutant Environmental Intelligence Platform
+
+A Python-based environmental intelligence platform combining a FastAPI REST microservice and Streamlit dashboard to calculate air quality indices using CPCB/NAAQS-based pollutant breakpoints, identify dominant pollutants, and generate dynamic health advisories.
+
+<p align="center">
+  <img src="dashboard_preview.png" alt="AirPulse Air Quality Dashboard" width="800"/>
+</p>
 
 ---
 
 ## Overview
 
-Air pollution data is often difficult to interpret without context. Individual pollutant concentrations, air quality indices and regulatory thresholds need to be presented in a way that allows users to understand the current state of air quality.
+Air pollution measurements are difficult to interpret without translating individual pollutant concentrations into meaningful indicators of environmental conditions.
 
-**Air Quality Intelligence Engine** is a Python-based analytical application designed to process air quality information, interpret AQI values using applicable standards, and present results through an accessible application interface.
+**AirPulse** addresses this problem by implementing a pollutant-based AQI calculation engine that converts supported pollutant concentrations into sub-indices, identifies the dominant pollutant and presents the resulting air quality classification alongside contextual health guidance.
 
-The project combines data processing, AQI analytical logic, API development and interactive visualization to make air quality information easier to explore and understand.
+The application combines a FastAPI backend with a Streamlit interface, enabling users to interact with the AQI calculation engine through a REST endpoint and a visual dashboard.
 
----
-
-## Project Objectives
-
-- Process and analyze air quality information.
-- Interpret AQI values using applicable air quality standards.
-- Present air quality information in an accessible format.
-- Develop an API layer for structured access to application functionality.
-- Provide an interactive interface for exploring air quality information.
+The platform is designed as an interactive analytical tool for exploring multi-pollutant air quality scenarios.
 
 ---
 
 ## Key Features
 
-- **AQI Analysis:** Interpret air quality information using AQI-related analytical logic.
-- **Pollutant Analysis:** Explore available pollutant information and its contribution to air quality assessment.
-- **Standard-Based Interpretation:** Apply the relevant AQI thresholds and classification rules implemented in the project.
-- **API Integration:** Expose application functionality through a FastAPI backend.
-- **Interactive Visualization:** Present analytical outputs through a Streamlit interface.
-- **Modular Python Structure:** Separate application functionality into components for easier maintenance and development.
-
-> Features listed above should correspond to functionality actually implemented in the repository.
+- **AQI Calculation Engine:** Calculates pollutant sub-indices using piecewise linear interpolation based on CPCB/NAAQS AQI breakpoints implemented in the project.
+- **Dominant Pollutant Attribution:** Identifies the pollutant with the highest calculated sub-index.
+- **Dynamic Health Advisories:** Maps AQI classifications to contextual health guidance.
+- **REST API:** Exposes AQI calculation functionality through a FastAPI endpoint.
+- **Interactive Dashboard:** Visualizes AQI classifications, pollutant sub-indices and air quality scenarios through Streamlit.
+- **What-If Simulation:** Allows users to modify pollutant inputs and observe changes in calculated AQI outputs.
+- **Schema Validation:** Uses Pydantic-based request validation to structure and validate incoming API payloads.
+- **API Documentation:** Provides interactive API documentation through Swagger UI.
 
 ---
 
-## Application Architecture
+## Platform Architecture
 
-The application follows a modular architecture separating data processing, analytical logic, API functionality and user-facing visualization.
+AirPulse follows a client-server architecture in which the Streamlit interface communicates with a FastAPI backend responsible for validation, AQI computation and response generation.
 
 ```mermaid
 flowchart TD
-    A[Air Quality Data] --> B[Data Processing]
-    B --> C[AQI Analytical Logic]
-    C --> D[FastAPI Backend]
-    D --> E[Streamlit Interface]
-    E --> F[Air Quality Insights]
+    A[User / Dashboard Input] --> B[Streamlit Interface]
+
+    B -->|HTTP POST JSON| C[FastAPI REST API]
+
+    C --> D[Pydantic Validation]
+
+    D --> E[AQI Calculation Engine]
+
+    E --> F[Pollutant Sub-Indices]
+
+    F --> G[Dominant Pollutant]
+
+    G --> H[AQI Classification and Advisory]
+
+    H --> I[Validated JSON Response]
+
+    I --> B
+
+    B --> J[Interactive Visualizations]
 ```
 
-### Workflow
+### Application Components
 
-1. **Data Input**  
-   Air quality data is provided through the project's supported input mechanism.
+| Component | Responsibility |
+|---|---|
+| Streamlit UI | User inputs, AQI visualization and interactive pollutant analysis |
+| FastAPI | API routing and service layer |
+| Pydantic | Request data validation and structured schemas |
+| AQI Engine | Pollutant sub-index calculation |
+| Dominant Pollutant Logic | Identifies the maximum pollutant sub-index |
+| Advisory Logic | Generates classification-based health guidance |
+| Plotly | Interactive visual components |
 
-2. **Data Processing**  
-   Input data is processed into the structure required by the analytical components.
+---
 
-3. **AQI Analysis**  
-   The analytical layer evaluates the available pollutant information and AQI-related values.
+## AQI Calculation Methodology
 
-4. **API Layer**  
-   FastAPI provides structured access to the implemented backend functionality.
+### 1. Pollutant Sub-Index Calculation
 
-5. **Visualization**  
-   Streamlit presents the processed information through an interactive application.
+AirPulse calculates pollutant-specific sub-indices using piecewise linear interpolation between concentration breakpoints and their corresponding AQI values.
+
+For a pollutant concentration \(C_p\) falling within a defined breakpoint interval, its sub-index \(I_p\) is calculated as:
+
+\[
+I_p =
+\frac{I_{hi}-I_{lo}}{B_{hi}-B_{lo}}
+(C_p-B_{lo})+I_{lo}
+\]
+
+Where:
+
+| Variable | Description |
+|---|---|
+| \(C_p\) | Observed concentration of pollutant \(p\) |
+| \(B_{lo}\) | Lower concentration breakpoint |
+| \(B_{hi}\) | Upper concentration breakpoint |
+| \(I_{lo}\) | AQI value associated with the lower breakpoint |
+| \(I_{hi}\) | AQI value associated with the upper breakpoint |
+
+This interpolation approach estimates the AQI sub-index for a pollutant concentration within the applicable breakpoint interval.
+
+### 2. Overall AQI Calculation
+
+The overall AQI is determined by the highest calculated pollutant sub-index among the pollutants supported by the calculation engine.
+
+\[
+AQI = \max(I_p)
+\]
+
+For the pollutant set implemented in the engine:
+
+\[
+AQI = \max
+\left(
+I_{PM2.5},
+I_{PM10},
+I_{NO2},
+I_{SO2},
+I_{CO}
+\right)
+\]
+
+The pollutant associated with the highest sub-index is identified as the dominant pollutant.
+
+\[
+p_{dominant} = \arg\max_p(I_p)
+\]
+
+### 3. AQI Classification
+
+The calculated AQI is mapped to the corresponding classification implemented in the application.
+
+| AQI Range | Classification |
+|---|---|
+| 0–50 | Good |
+| 51–100 | Satisfactory |
+| 101–200 | Moderate |
+| 201–300 | Poor |
+| 301–400 | Very Poor |
+| 401–500 | Severe |
+
+The classification is used to determine the corresponding visual presentation and contextual health guidance.
+
+> The calculation is based on the breakpoint methodology implemented in the project. The application should not be interpreted as an official monitoring or certification system.
+
+---
+
+## API Specification
+
+### Endpoint
+
+`POST /api/v1/aqi/calculate`
+
+The endpoint accepts a structured multi-pollutant payload and returns the calculated AQI, pollutant sub-indices, dominant pollutant and advisory information.
+
+### Example Request
+
+```json
+{
+  "pm25": 54.7,
+  "pm10": 84.7,
+  "no2": 42.4,
+  "so2": 11.5,
+  "co": 2.18,
+  "nox": 91.8,
+  "vocs": 112.2,
+  "co2": 439.3,
+  "temperature": 30.5
+}
+```
+
+### Example Response
+
+```json
+{
+  "overall_aqi": 103.1,
+  "category": "Moderate",
+  "dominant_pollutant": "CO",
+  "sub_indices": {
+    "PM2.5": 91.2,
+    "PM10": 84.7,
+    "NO2": 53.0,
+    "SO2": 14.4,
+    "CO": 103.1
+  },
+  "color_hex": "#e67e22",
+  "health_advisory": "Breathing discomfort to people with lung, asthma, and heart diseases.",
+  "actionable_guidance": "Consider reducing prolonged outdoor exertion."
+}
+```
+
+### Response Components
+
+| Field | Description |
+|---|---|
+| `overall_aqi` | Calculated overall AQI |
+| `category` | AQI classification |
+| `dominant_pollutant` | Pollutant associated with the highest sub-index |
+| `sub_indices` | Calculated sub-indices for supported pollutants |
+| `color_hex` | Color representation used by the interface |
+| `health_advisory` | Classification-based advisory |
+| `actionable_guidance` | Contextual guidance associated with the result |
+
+### Interactive API Documentation
+
+FastAPI automatically exposes interactive documentation for testing and exploring the endpoint.
+
+<p align="center">
+  <img src="swagger_docs_preview.png" alt="AirPulse Swagger API Documentation" width="800"/>
+</p>
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- OpenAPI Schema: `http://127.0.0.1:8000/openapi.json`
+
+---
+
+## Dashboard
+
+The Streamlit interface provides a visual layer for interacting with the AQI calculation engine and exploring the resulting air quality indicators.
+
+### Dashboard Capabilities
+
+- AQI severity visualization.
+- Pollutant sub-index comparison.
+- Dominant pollutant identification.
+- Interactive pollutant input controls.
+- What-if pollutant scenarios.
+- Dynamic AQI interpretation and health guidance.
+
+<p align="center">
+  <img src="dashboard_preview.png" alt="AirPulse Streamlit Dashboard Preview" width="800"/>
+</p>
+
+The dashboard allows users to explore how different pollutant concentration inputs affect the resulting AQI calculation and classification.
+
+---
+
+## Dataset
+
+The project includes `air_quality_dataset.csv`, containing multi-pollutant air quality data used within the application.
+
+The dataset includes pollutant and environmental variables represented in the application, including:
+
+- PM2.5
+- PM10
+- NO2
+- SO2
+- CO
+- NOx
+- VOCs
+- CO2
+- Temperature
+
+The dataset supports the application's pollutant analysis and interactive exploration.
+
+> Dataset provenance, collection methodology and measurement context should be considered before interpreting the observations as representative of real-world environmental conditions.
 
 ---
 
 ## Technology Stack
 
-| Technology | Purpose |
+| Technology | Application |
 |---|---|
-| Python | Core application and analytical logic |
-| FastAPI | API development and backend services |
-| Streamlit | Interactive application interface |
-| [Actual data-processing libraries] | Data processing and analysis |
-| [Actual AQI standard] | AQI interpretation and classification |
+| Python 3.12 | Core application development |
+| FastAPI | REST API development |
+| Pydantic | Request validation and data schemas |
+| Streamlit | Interactive dashboard |
+| Plotly | Interactive visualizations |
+| Uvicorn | ASGI server |
+| Pandas | Data processing and manipulation |
 
 ---
 
-## Project Structure
+## Repository Structure
 
 ```text
 air-quality-intelligence-engine/
 │
-├── [actual backend directory]/
-│   └── ...
+├── api.py
+│   └── FastAPI service, validation and AQI calculation
 │
-├── [actual frontend or dashboard directory]/
-│   └── ...
+├── app.py
+│   └── Streamlit dashboard and visualization
 │
-├── [actual data or processing directory]/
-│   └── ...
+├── air_quality_dataset.csv
+│   └── Multi-pollutant air quality dataset
+│
+├── dashboard_preview.png
+│   └── Dashboard screenshot
+│
+├── swagger_docs_preview.png
+│   └── Swagger API documentation screenshot
 │
 ├── requirements.txt
-├── README.md
-└── ...
+│   └── Project dependencies
+│
+└── README.md
+    └── Project documentation
 ```
-
-> The structure above is illustrative. Replace it with the actual repository structure.
 
 ---
 
@@ -109,7 +308,7 @@ air-quality-intelligence-engine/
 
 ### Prerequisites
 
-- Python 3.10+ [verify actual supported version]
+- Python 3.12
 - Git
 
 ### 1. Clone the Repository
@@ -120,98 +319,57 @@ git clone https://github.com/AshutoshTembhekar/air-quality-intelligence-engine.g
 cd air-quality-intelligence-engine
 ```
 
-### 2. Create a Virtual Environment
+### 2. Install Dependencies
 
 ```bash
-python -m venv venv
+py -3.12 -m pip install -r requirements.txt
 ```
 
-Activate the environment:
-
-**Windows**
+### 3. Launch the FastAPI Backend
 
 ```bash
-venv\Scripts\activate
+py -3.12 -m uvicorn api:app --reload --port 8000
 ```
 
-**Linux / macOS**
+The API will be available at:
+
+- API: `http://127.0.0.1:8000`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- OpenAPI Schema: `http://127.0.0.1:8000/openapi.json`
+
+### 4. Launch the Streamlit Dashboard
+
+Open a separate terminal in the project directory:
 
 ```bash
-source venv/bin/activate
+py -3.12 -m streamlit run app.py
 ```
 
-### 3. Install Dependencies
+The dashboard will be available at:
 
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Run the Application
-
-#### Backend
-
-```bash
-uvicorn [actual_module]:app --reload
-```
-
-#### Streamlit Interface
-
-```bash
-streamlit run [actual_dashboard_file]
-```
-
-> Replace the commands above with the exact entry points used in your project.
-
----
-
-## Analytical Approach
-
-The analytical workflow focuses on translating air quality information into meaningful and interpretable outputs.
-
-### AQI Interpretation
-
-The application uses the AQI methodology and classification rules implemented in the project to interpret air quality information.
-
-### Pollutant Information
-
-Available pollutant measurements are processed and presented to help users understand the composition and characteristics of the observed air quality.
-
-### Data Interpretation
-
-The analytical outputs are intended to provide descriptive insights into air quality conditions rather than establish causal relationships between pollution levels and their underlying sources.
-
----
-
-## Application Screenshots
-
-### Dashboard
-
-![Air Quality Intelligence Engine Dashboard](screenshots/dashboard.png)
-
-### Analytical Results
-
-![Air Quality Analytical Results](screenshots/analysis.png)
-
-> Replace these images with actual screenshots from your application. Remove sections or image references that are not available.
+`http://localhost:8501`
 
 ---
 
 ## Limitations
 
-- Analytical outputs depend on the availability and quality of the underlying data.
-- AQI interpretation depends on the methodology and thresholds implemented in the application.
-- Descriptive air quality analysis alone does not establish pollution source attribution or causal relationships.
-- The application should not be treated as a substitute for official environmental monitoring or medical advice.
+- AQI results depend on the pollutant measurements and inputs provided to the calculation engine.
+- The AQI calculation is limited to the pollutant parameters and breakpoint logic implemented in the application.
+- The dominant pollutant represents the pollutant with the highest calculated sub-index, not necessarily the pollutant responsible for all observed environmental conditions.
+- Health advisories are generalized contextual guidance and are not personalized medical recommendations.
+- The included dataset should not be assumed to represent real-time city-level monitoring unless its provenance and temporal coverage establish that.
+- The application is an analytical and educational tool, not a replacement for official air quality monitoring systems.
 
 ---
 
-## Future Improvements
+## Future Scope
 
-- Expand analytical capabilities for temporal and comparative air quality analysis.
-- Improve data validation and handling of incomplete observations.
-- Enhance dashboard interactivity and analytical visualization.
-- Expand automated testing and documentation.
-- Explore additional analytical methods where supported by data availability.
+- Integrate live air quality data sources.
+- Add historical AQI trend analysis.
+- Expand pollutant coverage and analytical comparisons.
+- Introduce geospatial air quality visualization.
+- Add automated testing for API validation and AQI calculation logic.
+- Improve data provenance, monitoring and error handling.
 
 ---
 
@@ -221,10 +379,7 @@ The analytical outputs are intended to provide descriptive insights into air qua
 
 Data Analytics | Python | SQL | Statistical Analysis
 
-[GitHub Profile](https://github.com/AshutoshTembhekar)
+[GitHub](https://github.com/AshutoshTembhekar) | [LinkedIn](https://www.linkedin.com/in/ashutoshtembhekar/)
 
 ---
 
-## License
-
-[Specify the license used in this repository.]
