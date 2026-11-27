@@ -276,18 +276,22 @@ The dataset supports the application's pollutant analysis and interactive explor
 ---
 
 
+
 ## Repository Structure
 
-```text
-air-quality-intelligence-engine/
-│
-├── api.py                        # FastAPI backend and AQI calculation endpoint
-├── app.py                        # Streamlit interactive dashboard
-├── air_quality_dataset.csv        # Air quality dataset
-├── dashboard_preview.png          # Dashboard preview
-├── swagger_docs_preview.png       # Swagger API documentation preview
-├── requirements.txt               # Python dependencies
-└── README.md                       # Project documentation
+```mermaid
+flowchart TD
+    A["air-quality-intelligence-engine"]:::root
+
+    A --> B["api.py<br/>FastAPI backend & AQI engine"]
+    A --> C["app.py<br/>Streamlit dashboard"]
+    A --> D["air_quality_dataset.csv<br/>Air quality dataset"]
+    A --> E["dashboard_preview.png<br/>Dashboard screenshot"]
+    A --> F["swagger_docs_preview.png<br/>API documentation screenshot"]
+    A --> G["requirements.txt<br/>Dependencies"]
+    A --> H["README.md<br/>Project documentation"]
+
+    classDef root fill:#2563eb,color:#ffffff,stroke:#1d4ed8,stroke-width:2px
 ```
 
 
