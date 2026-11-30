@@ -1,4 +1,4 @@
-"""Air Quality Intelligence & Sub-Index Calculation Engine API."""
+﻿"""Air Quality Intelligence & Sub-Index Calculation Engine API."""
 
 from enum import Enum
 from typing import Dict, List, Optional
@@ -79,52 +79,52 @@ class SensorInputSchema(BaseModel):
         ge=0.0,
         le=1000.0,
         description="PM2.5 concentration in ug/m3",
-        example=55.4,
+        json_schema_extra={"example": 55.4},
     )
     pm10: float = Field(
         ...,
         ge=0.0,
         le=1500.0,
         description="PM10 concentration in ug/m3",
-        example=88.2,
+        json_schema_extra={"example": 88.2},
     )
     no2: float = Field(
         ...,
         ge=0.0,
         le=1000.0,
         description="Nitrogen Dioxide in ug/m3",
-        example=42.1,
+        json_schema_extra={"example": 42.1},
     )
     so2: float = Field(
         ...,
         ge=0.0,
         le=2000.0,
         description="Sulfur Dioxide in ug/m3",
-        example=12.5,
+        json_schema_extra={"example": 12.5},
     )
     co: float = Field(
         ...,
         ge=0.0,
         le=100.0,
         description="Carbon Monoxide in mg/m3",
-        example=2.3,
+        json_schema_extra={"example": 2.3},
     )
     nox: Optional[float] = Field(
-        None, description="Total Nitrogen Oxides (ppb)", example=85.0
+        None, description="Total Nitrogen Oxides (ppb)", json_schema_extra={"example": 85.0}
     )
     vocs: Optional[float] = Field(
         None,
         description="Volatile Organic Compounds in ppb",
-        example=110.0,
+        json_schema_extra={"example": 110.0},
     )
     co2: Optional[float] = Field(
-        None, description="Carbon Dioxide in ppm", example=420.0
+        None, description="Carbon Dioxide in ppm", json_schema_extra={"example": 420.0}
     )
     ch4: Optional[float] = Field(
-        None, description="Methane in ppm", example=2.1
+        None, description="Methane in ppm", json_schema_extra={"example": 2.1}
     )
     temperature: Optional[float] = Field(
-        None, description="Ambient temperature in Celsius", example=28.5
+        None, description="Ambient temperature in Celsius", json_schema_extra={"example": 28.5}
     )
 
 
