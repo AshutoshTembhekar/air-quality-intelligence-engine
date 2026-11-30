@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirPulse | Live CPCB/NAAQS AQI Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            airDark: '#0f172a',
+            airCard: '#1e293b',
+            airAccent: '#38bdf8'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-airDark dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-airCard sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
+          <span>🌫️</span>
+          <span>AirPulse — AQI Intelligence Simulator</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          Real-Time CPCB/NAAQS Piecewise Linear Sub-Index Engine, Dominant Pollutant Attribution &amp; Health Advisories
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="themeToggle" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-airAccent dark:text-slate-950 transition">
+          Light Mode
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Preset Scenarios -->
+    <section class="bg-white dark:bg-airCard rounded-xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3">
+      <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-2">What-If Presets:</span>
+      <button onclick="applyPreset('good')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+        Clean Morning (Good)
+      </button>
+      <button onclick="applyPreset('moderate')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition">
+        API Example (Moderate · CO)
+      </button>
+      <button onclick="applyPreset('poor')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30 hover:bg-orange-500/25 transition">
+        Urban Rush Hour (Poor · PM2.5)
+      </button>
+      <button onclick="applyPreset('severe')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition">
+        Winter Smog Episode (Severe)
+      </button>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-airCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Overall AQI</p>
+        <p id="kpiAqi" class="text-3xl sm:text-4xl font-extrabold mt-2">103.2</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">max(I_PM2.5, I_PM10, I_NO2, I_SO2, I_CO)</p>
+      </div>
+
+      <div class="bg-white dark:bg-airCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Classification</p>
+        <p id="kpiCategory" class="text-2xl sm:text-3xl font-bold mt-2">Moderate</p>
+        <p id="kpiRange" class="text-xs text-slate-500 dark:text-slate-400 mt-1">CPCB Band: 101–200</p>
+      </div>
+
+      <div class="bg-white dark:bg-airCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dominant Pollutant</p>
+        <p id="kpiDominant" class="text-2xl sm:text-3xl font-bold mt-2 text-sky-600 dark:text-airAccent">CO</p>
+        <p id="kpiDominantVal" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Highest sub-index driver</p>
+      </div>
+
+      <div class="bg-white dark:bg-airCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Actionable Guidance</p>
+        <p id="kpiGuidance" class="text-sm font-medium mt-2 leading-snug">Consider reducing prolonged outdoor exertion.</p>
+      </div>
+    </section>
+
+    <!-- Main Interactive Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Pollutant Controls -->
+      <div class="lg:col-span-5 bg-white dark:bg-airCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pollutant Concentrations</h2>
+
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <label for="pm25">PM2.5 (µg/m³)</label>
+            <span id="pm25Val" class="font-mono text-sky-600 dark:text-airAccent">54.7</span>
+          </div>
+          <input id="pm25" type="range" min="0" max="350" step="0.1" value="54.7" class="w-full accent-sky-500" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <label for="pm10">PM10 (µg/m³)</label>
+            <span id="pm10Val" class="font-mono text-sky-600 dark:text-airAccent">84.7</span>
+          </div>
+          <input id="pm10" type="range" min="0" max="500" step="0.1" value="84.7" class="w-full accent-sky-500" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <label for="no2">NO₂ (µg/m³)</label>
+            <span id="no2Val" class="font-mono text-sky-600 dark:text-airAccent">42.4</span>
+          </div>
+          <input id="no2" type="range" min="0" max="450" step="0.1" value="42.4" class="w-full accent-sky-500" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <label for="so2">SO₂ (µg/m³)</label>
+            <span id="so2Val" class="font-mono text-sky-600 dark:text-airAccent">11.5</span>
+          </div>
+          <input id="so2" type="range" min="0" max="1600" step="0.5" value="11.5" class="w-full accent-sky-500" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <label for="co">CO (mg/m³)</label>
+            <span id="coVal" class="font-mono text-sky-600 dark:text-airAccent">2.18</span>
+          </div>
+          <input id="co" type="range" min="0" max="35" step="0.02" value="2.18" class="w-full accent-sky-500" />
+        </div>
+
+        <!-- Advisory Banner -->
+        <div id="advisoryBox" class="mt-4 p-4 rounded-lg border text-xs leading-relaxed">
+          <p class="font-semibold uppercase tracking-wider mb-1">Health Advisory</p>
+          <p id="advisoryText">Breathing discomfort to people with lung, asthma, and heart diseases.</p>
+        </div>
+      </div>
+
+      <!-- Sub-Index Chart -->
+      <div class="lg:col-span-7 bg-white dark:bg-airCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col">
+        <h2 class="text-sm font-semibold mb-4">Pollutant Sub-Index Breakdown (CPCB Piecewise Linear Interpolation)</h2>
+        <div class="flex-1 min-h-[300px]">
+          <canvas id="subIndexChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500 dark:text-slate-400 pt-4 pb-8">
+      Built by <strong class="text-slate-700 dark:text-slate-200">Ashutosh Tembhekar</strong> &middot;
+      <a href="https://github.com/AshutoshTembhekar/air-quality-intelligence-engine" target="_blank" class="text-sky-600 dark:text-airAccent hover:underline">
+        GitHub Repository
+      </a>
+    </footer>
+  </main>
+
+  <script>
+    const BREAKPOINTS = {
+      'PM2.5': [[0, 30, 0, 50], [30, 60, 50, 100], [60, 90, 100, 200], [90, 120, 200, 300], [120, 250, 300, 400], [250, 380, 400, 500]],
+      'PM10':  [[0, 50, 0, 50], [50, 100, 50, 100], [100, 250, 100, 200], [250, 350, 200, 300], [350, 430, 300, 400], [430, 550, 400, 500]],
+      'NO2':   [[0, 40, 0, 50], [40, 80, 50, 100], [80, 180, 100, 200], [180, 280, 200, 300], [280, 400, 300, 400], [400, 520, 400, 500]],
+      'SO2':   [[0, 40, 0, 50], [40, 80, 50, 100], [80, 380, 100, 200], [380, 800, 200, 300], [800, 1600, 300, 400], [1600, 2100, 400, 500]],
+      'CO':    [[0, 1.0, 0, 50], [1.0, 2.0, 50, 100], [2.0, 10.0, 101, 200], [10.0, 17.0, 201, 300], [17.0, 34.0, 301, 400], [34.0, 50.0, 401, 500]]
+    };
+
+    const CATEGORIES = [
+      { max: 50,  name: 'Good',         range: '0–50',    color: '#10b981', advisory: 'Minimal impact on air quality.', guidance: 'Ideal conditions for outdoor activities.' },
+      { max: 100, name: 'Satisfactory', range: '51–100',  color: '#84cc16', advisory: 'Minor breathing discomfort to sensitive people.', guidance: 'Safe for most people; sensitive groups should monitor symptoms.' },
+      { max: 200, name: 'Moderate',     range: '101–200', color: '#f59e0b', advisory: 'Breathing discomfort to people with lung, asthma, and heart diseases.', guidance: 'Consider reducing prolonged outdoor exertion.' },
+      { max: 300, name: 'Poor',         range: '201–300', color: '#f97316', advisory: 'Breathing discomfort to most people on prolonged exposure.', guidance: 'Limit outdoor exercise and wear a mask in high-traffic zones.' },
+      { max: 400, name: 'Very Poor',    range: '301–400', color: '#ef4444', advisory: 'Respiratory illness on prolonged exposure.', guidance: 'Avoid outdoor physical activity; use indoor air purification.' },
+      { max: 500, name: 'Severe',       range: '401–500', color: '#991b1b', advisory: 'Affects healthy people and seriously impacts those with existing diseases.', guidance: 'Stay indoors with windows closed and use N95 masks if stepping out.' }
+    ];
+
+    function calcSubIndex(pollutant, c) {
+      const bands = BREAKPOINTS[pollutant];
+      for (const [bLo, bHi, iLo, iHi] of bands) {
+        if (c <= bHi) {
+          return Number((((iHi - iLo) / (bHi - bLo)) * (c - bLo) + iLo).toFixed(1));
+        }
+      }
+      return 500.0;
+    }
+
+    let chart = null;
+
+    function updateSimulator() {
+      const inputs = {
+        'PM2.5': parseFloat(document.getElementById('pm25').value),
+        'PM10':  parseFloat(document.getElementById('pm10').value),
+        'NO2':   parseFloat(document.getElementById('no2').value),
+        'SO2':   parseFloat(document.getElementById('so2').value),
+        'CO':    parseFloat(document.getElementById('co').value)
+      };
+
+      document.getElementById('pm25Val').textContent = inputs['PM2.5'].toFixed(1);
+      document.getElementById('pm10Val').textContent = inputs['PM10'].toFixed(1);
+      document.getElementById('no2Val').textContent  = inputs['NO2'].toFixed(1);
+      document.getElementById('so2Val').textContent  = inputs['SO2'].toFixed(1);
+      document.getElementById('coVal').textContent   = inputs['CO'].toFixed(2);
+
+      const subIndices = {};
+      let maxVal = -1;
+      let dominant = 'PM2.5';
+      for (const [k, v] of Object.entries(inputs)) {
+        const sub = calcSubIndex(k, v);
+        subIndices[k] = sub;
+        if (sub > maxVal) {
+          maxVal = sub;
+          dominant = k;
+        }
+      }
+
+      const cat = CATEGORIES.find(c => maxVal <= c.max) || CATEGORIES[CATEGORIES.length - 1];
+
+      const kpiAqi = document.getElementById('kpiAqi');
+      kpiAqi.textContent = maxVal.toFixed(1);
+      kpiAqi.style.color = cat.color;
+
+      const kpiCat = document.getElementById('kpiCategory');
+      kpiCat.textContent = cat.name;
+      kpiCat.style.color = cat.color;
+
+      document.getElementById('kpiRange').textContent = `CPCB Band: ${cat.range}`;
+      document.getElementById('kpiDominant').textContent = dominant;
+      document.getElementById('kpiDominantVal').textContent = `Sub-index: ${maxVal.toFixed(1)}`; document.getElementById('kpiGuidance').textContent = cat.guidance; document.getElementById('advisoryText').textContent = cat.advisory;  const box = document.getElementById('advisoryBox'); box.style.borderColor = cat.color; box.style.backgroundColor = `${cat.color}18`;
+
+      const dark = document.documentElement.classList.contains('dark');
+      const textColor = dark ? '#cbd5e1' : '#334155';
+      const gridColor = dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+
+      const labels = Object.keys(subIndices);
+      const values = Object.values(subIndices);
+      const barColors = labels.map(l => l === dominant ? cat.color : '#38bdf8');
+
+      if (chart) chart.destroy();
+      chart = new Chart(document.getElementById('subIndexChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Sub-Index Value',
+            data: values,
+            backgroundColor: barColors,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+            y: { beginAtZero: true, max: 500, ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    function applyPreset(name) {
+      const presets = {
+        good:     { pm25: 10.0,  pm10: 20.0,  no2: 10.0,  so2: 5.0,   co: 0.40 },
+        moderate: { pm25: 54.7,  pm10: 84.7,  no2: 42.4,  so2: 11.5,  co: 2.18 },
+        poor:     { pm25: 108.0, pm10: 210.0, no2: 95.0,  so2: 28.0,  co: 3.10 },
+        severe:   { pm25: 295.0, pm10: 440.0, no2: 220.0, so2: 85.0,  co: 14.50 }
+      };
+      const p = presets[name];
+      document.getElementById('pm25').value = p.pm25;
+      document.getElementById('pm10').value = p.pm10;
+      document.getElementById('no2').value  = p.no2;
+      document.getElementById('so2').value  = p.so2;
+      document.getElementById('co').value   = p.co;
+      updateSimulator();
+    }
+
+    ['pm25', 'pm10', 'no2', 'so2', 'co'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateSimulator);
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', (e) => {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      e.target.textContent = html.classList.contains('dark') ? 'Light Mode' : 'Dark Mode';
+      updateSimulator();
+    });
+
+    updateSimulator();
+  </script>
+</body>
+</html>
